@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MEC E 260 — Drive System Analysis</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #161920;
+    --surface2: #1e2230;
+    --border: #2a2f42;
+    --accent: #f5a623;
+    --accent2: #4fc3f7;
+    --green: #69d96b;
+    --red: #ff6b6b;
+    --yellow: #f5e642;
+    --text: #e8ecf5;
+    --muted: #7a819a;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  header {
+    background: var(--surface);
+    border-bottom: 2px solid var(--accent);
+    padding: 1.5rem 2.5rem;
+    display: flex;
+    align-items: baseline;
+    gap: 1.5rem;
+  }
+  header .badge {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    background: rgba(245,166,35,0.12);
+    border: 1px solid var(--accent);
+    padding: 3px 9px;
+    text-transform: uppercase;
+  }
+  header h1 {
+    font-size: 1.15rem;
+    font-weight: 500;
+    color: var(--text);
+    letter-spacing: 0.02em;
+  }
+  header .course {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-left: auto;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    min-height: calc(100vh - 70px);
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 1.8rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    overflow-y: auto;
+  }
+
+  .section-label {
+    font-family: var(--mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.8rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .field-group { display: flex; flex-direction: column; gap: 0.9rem; }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+  .field label {
+    font-size: 0.78rem;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .field label .unit {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--accent2);
+  }
+  .field input[type="number"], .field select {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 0.9rem;
+    padding: 0.55rem 0.75rem;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .field input:focus, .field select:focus { border-color: var(--accent); }
+
+  .field .slider-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .field input[type="range"] {
+    flex: 1;
+    accent-color: var(--accent);
+    height: 3px;
+    cursor: pointer;
+  }
+  .field .slider-val {
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    color: var(--accent);
+    min-width: 3.5rem;
+    text-align: right;
+  }
+
+  .calc-btn {
+    background: var(--accent);
+    color: #0d0f14;
+    border: none;
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.85rem;
+    cursor: pointer;
+    width: 100%;
+    transition: opacity 0.15s, transform 0.1s;
+    margin-top: 0.4rem;
+  }
+  .calc-btn:hover { opacity: 0.88; transform: translateY(-1px); }
+  .calc-btn:active { transform: translateY(0); }
+
+  /* ── MAIN ── */
+  .main {
+    padding: 2rem 2.5rem;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+
+  /* Objective banner */
+  .objective {
+    background: rgba(79,195,247,0.07);
+    border-left: 3px solid var(--accent2);
+    padding: 1rem 1.2rem;
+    font-size: 0.83rem;
+    line-height: 1.65;
+    color: #c5d8e8;
+  }
+  .objective strong { color: var(--accent2); font-weight: 500; }
+
+  /* Cards grid */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 1rem;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 1rem 1.1rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent);
+  }
+  .card.ok::before  { background: var(--green); }
+  .card.warn::before { background: var(--yellow); }
+  .card.bad::before  { background: var(--red); }
+
+  .card .card-label {
+    font-size: 0.67rem;
+    font-family: var(--mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.45rem;
+  }
+  .card .card-val {
+    font-family: var(--mono);
+    font-size: 1.55rem;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.1;
+  }
+  .card .card-unit {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-top: 0.2rem;
+  }
+
+  /* Status chip */
+  .status-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    padding: 4px 10px;
+    border-radius: 2px;
+    font-weight: 600;
+  }
+  .status-chip.pass { background: rgba(105,217,107,0.15); color: var(--green); border: 1px solid var(--green); }
+  .status-chip.warn { background: rgba(245,230,66,0.12); color: var(--yellow); border: 1px solid var(--yellow); }
+  .status-chip.fail { background: rgba(255,107,107,0.15); color: var(--red); border: 1px solid var(--red); }
+
+  /* Derivation panel */
+  .derivation {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 1.6rem 1.8rem;
+  }
+  .derivation h2 {
+    font-size: 0.75rem;
+    font-family: var(--mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 1.2rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .eq-block {
+    background: var(--bg);
+    border-left: 3px solid var(--border);
+    padding: 0.7rem 1rem;
+    margin: 0.7rem 0;
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    color: var(--accent2);
+    line-height: 1.8;
+  }
+  .eq-block .comment {
+    color: var(--muted);
+    font-size: 0.72rem;
+  }
+
+  .step {
+    margin-bottom: 1rem;
+    font-size: 0.83rem;
+    line-height: 1.7;
+    color: #b8bdd0;
+  }
+  .step strong { color: var(--text); }
+
+  /* Torque margin bar */
+  .bar-wrap {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    height: 10px;
+    position: relative;
+    margin-top: 0.3rem;
+  }
+  .bar-fill {
+    height: 100%;
+    transition: width 0.5s ease;
+  }
+  .bar-label {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-top: 0.25rem;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* Speed vs gear ratio chart */
+  .chart-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 1.4rem 1.6rem;
+  }
+  .chart-wrap h2 {
+    font-size: 0.75rem;
+    font-family: var(--mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 1rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid var(--border);
+  }
+  canvas { display: block; width: 100%; }
+
+  /* Assumptions table */
+  .assump-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+  .assump-table th {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-align: left;
+    padding: 0.5rem 0.7rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .assump-table td {
+    padding: 0.55rem 0.7rem;
+    border-bottom: 1px solid rgba(42,47,66,0.5);
+    color: #c0c5d8;
+  }
+  .assump-table td:first-child { font-family: var(--mono); font-size: 0.76rem; color: var(--accent2); }
+  .assump-table tr:last-child td { border-bottom: none; }
+
+  .verdict-box {
+    border: 1px solid var(--border);
+    padding: 1rem 1.2rem;
+    font-size: 0.83rem;
+    line-height: 1.65;
+    background: var(--surface);
+  }
+  .verdict-box.good { border-color: var(--green); background: rgba(105,217,107,0.05); }
+  .verdict-box.warn { border-color: var(--yellow); background: rgba(245,230,66,0.05); }
+  .verdict-box.bad  { border-color: var(--red);   background: rgba(255,107,107,0.05); }
+
+  .placeholder {
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    text-align: center;
+    padding: 3rem;
+  }
+
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="badge">IDP-A</span>
+  <h1>Drive System — Gear Ratio & Speed Analysis</h1>
+  <span class="course">MEC E 260 · Winter 2026</span>
+</header>
+
+<div class="layout">
+  <!-- ══ SIDEBAR: INPUTS ══ -->
+  <aside class="sidebar">
+
+    <div>
+      <div class="section-label">Motor Specifications</div>
+      <div class="field-group">
+        <div class="field">
+          <label>No-load speed (ω₀) <span class="unit">RPM</span></label>
+          <input type="number" id="omega0" value="200" min="1" step="10">
+        </div>
+        <div class="field">
+          <label>Stall torque (τ_stall) <span class="unit">N·mm</span></label>
+          <input type="number" id="tau_stall" value="800" min="1" step="10">
+        </div>
+        <div class="field">
+          <label>Number of drive motors <span class="unit">—</span></label>
+          <select id="n_motors">
+            <option value="1">1 motor</option>
+            <option value="2" selected>2 motors</option>
+            <option value="3">3 motors</option>
+            <option value="4">4 motors</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">Wheel & Vehicle</div>
+      <div class="field-group">
+        <div class="field">
+          <label>Wheel radius (r) <span class="unit">mm</span></label>
+          <input type="number" id="r_wheel" value="25" min="5" step="1">
+        </div>
+        <div class="field">
+          <label>Vehicle + payload mass (m) <span class="unit">g</span></label>
+          <input type="number" id="mass" value="800" min="50" step="50">
+        </div>
+        <div class="field">
+          <label>Rolling resistance coeff (μ) <span class="unit">—</span></label>
+          <div class="slider-wrap">
+            <input type="range" id="mu" min="0.01" max="0.30" step="0.01" value="0.05"
+                   oninput="document.getElementById('mu_val').textContent = parseFloat(this.value).toFixed(2)">
+            <span class="slider-val" id="mu_val">0.05</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">Track & Mission</div>
+      <div class="field-group">
+        <div class="field">
+          <label>Estimated track length (L) <span class="unit">m</span></label>
+          <input type="number" id="track_len" value="2.5" min="0.1" step="0.1">
+        </div>
+        <div class="field">
+          <label>Target run time <span class="unit">s</span></label>
+          <input type="number" id="t_target" value="60" min="5" step="5">
+        </div>
+        <div class="field">
+          <label>Gear ratio to analyse (N) <span class="unit">motor:wheel</span></label>
+          <input type="number" id="N_user" value="3" min="0.5" step="0.25">
+        </div>
+      </div>
+    </div>
+
+    <button class="calc-btn" onclick="calculate()">▶ Run Analysis</button>
+
+  </aside>
+
+  <!-- ══ MAIN: OUTPUTS ══ -->
+  <main class="main" id="main-out">
+    <div class="placeholder">← Set parameters and click <strong>Run Analysis</strong></div>
+  </main>
+</div>
+
+<script>
+function calculate() {
+  // ── Collect inputs ──
+  const omega0_rpm = parseFloat(document.getElementById('omega0').value);
+  const tau_stall_Nmm = parseFloat(document.getElementById('tau_stall').value);
+  const n_motors = parseInt(document.getElementById('n_motors').value);
+  const r_mm = parseFloat(document.getElementById('r_wheel').value);
+  const mass_g = parseFloat(document.getElementById('mass').value);
+  const mu = parseFloat(document.getElementById('mu').value);
+  const L_m = parseFloat(document.getElementById('track_len').value);
+  const t_target_s = parseFloat(document.getElementById('t_target').value);
+  const N_user = parseFloat(document.getElementById('N_user').value);
+
+  // ── Unit conversions ──
+  const omega0_rads = omega0_rpm * (2 * Math.PI / 60);   // rad/s
+  const tau_stall_Nm = tau_stall_Nmm / 1000;             // N·m per motor
+  const r_m = r_mm / 1000;                               // m
+  const mass_kg = mass_g / 1000;                         // kg
+  const g = 9.81;                                        // m/s²
+
+  // ── Derivation / Analysis ──
+
+  // 1. Required linear speed to complete track in time
+  const v_req = L_m / t_target_s;  // m/s
+
+  // 2. Required wheel angular speed for that linear speed
+  const omega_wheel_req = v_req / r_m;  // rad/s
+
+  // 3. Required motor speed with gear ratio N (motor spins faster than wheel)
+  //    omega_motor = N * omega_wheel
+  //    For user's N:
+  const omega_motor_atN = N_user * omega_wheel_req;  // rad/s
+
+  // 4. Linear DC motor model: torque drops linearly with speed
+  //    τ(ω) = τ_stall * (1 - ω/ω₀)
+  //    At operating point omega_motor_atN:
+  const tau_operating_Nm = tau_stall_Nm * Math.max(0, 1 - omega_motor_atN / omega0_rads);
+
+  // 5. Torque at wheel (after gear reduction)
+  const tau_wheel_Nm = n_motors * tau_operating_Nm * N_user;
+
+  // 6. Force available at wheel contact patch
+  const F_drive = tau_wheel_Nm / r_m;  // N
+
+  // 7. Rolling resistance force (total)
+  const F_resist = mu * mass_kg * g;  // N
+
+  // 8. Net force and torque margin
+  const F_net = F_drive - F_resist;
+  const torque_margin = tau_wheel_Nm / (F_resist * r_m); // ratio
+
+  // 9. Actual wheel speed & vehicle speed at this operating point
+  //    Motor operating speed with full vehicle load (when F_drive = F_resist at steady state)
+  //    Steady-state: τ_stall*(1 - ω_ss/ω₀) * N * n_motors = F_resist * r / N... rearrange:
+  //    ω_motor_ss * N_user gives wheel speed
+  //    τ_operating * N_user * n_motors = F_resist * r_m
+  //    τ_stall*(1 - ω_m/ω₀) * N_user * n_motors = F_resist * r_m
+  const omega_motor_ss = omega0_rads * (1 - (F_resist * r_m) / (tau_stall_Nm * N_user * n_motors));
+  const omega_motor_ss_clamped = Math.max(0, omega_motor_ss);
+  const v_ss = (omega_motor_ss_clamped / N_user) * r_m;  // m/s steady-state
+
+  // 10. Time to traverse track at steady-state speed
+  const t_traverse = v_ss > 0 ? L_m / v_ss : Infinity;
+
+  // 11. No-load vehicle speed (upper bound, no resistance)
+  const v_noload = (omega0_rads / N_user) * r_m;
+
+  // 12. Optimal gear ratio for max power delivery (peak power at ω₀/2)
+  //    v_target needs omega_wheel = v_req/r
+  //    N_opt = omega0/2 / omega_wheel_req (motor at half no-load speed for max power)
+  const N_opt = (omega0_rads / 2) / omega_wheel_req;
+
+  // 13. Min gear ratio to generate enough torque to overcome rolling resistance at required speed
+  //    τ_stall*(1 - N*omega_wheel_req/omega0) * N * n_motors >= F_resist * r_m
+  //    Solve quadratic: τ_stall*n*(N - N²*ω_w/ω₀) >= F_resist*r
+  //    let a = τ_stall*n*ω_w/ω₀, b = τ_stall*n, c = F_resist*r
+  //    -a*N² + b*N - c >= 0
+  const a = tau_stall_Nm * n_motors * omega_wheel_req / omega0_rads;
+  const b = tau_stall_Nm * n_motors;
+  const c = F_resist * r_m;
+  const disc = b * b - 4 * a * c;
+  let N_min = null, N_max_torque = null;
+  if (disc >= 0) {
+    N_min = (b - Math.sqrt(disc)) / (2 * a);
+    N_max_torque = (b + Math.sqrt(disc)) / (2 * a);
+  }
+
+  // ── Build gear ratio sweep data ──
+  const ratios = [];
+  const speeds = [];
+  const torque_margins_chart = [];
+  for (let N = 0.5; N <= 15; N += 0.25) {
+    const om_w = omega0_rads / N * Math.max(0, 1 - (F_resist * r_m) / (tau_stall_Nm * N * n_motors));
+    const v_i = Math.max(0, om_w * r_m);
+    const tm = (tau_stall_Nm * Math.max(0, 1 - (N * omega_wheel_req / omega0_rads)) * N * n_motors) / (F_resist * r_m + 1e-9);
+    ratios.push(N.toFixed(2));
+    speeds.push(v_i * 100); // cm/s for chart
+    torque_margins_chart.push(Math.min(tm, 10));
+  }
+
+  // ── Verdict ──
+  let verdict_class, verdict_text;
+  const can_move = F_net > 0 || v_ss > 0.001;
+  const meets_time = t_traverse <= t_target_s;
+
+  if (!can_move) {
+    verdict_class = 'bad';
+    verdict_text = `⚠ The drive system <strong>cannot move</strong> the vehicle at N = ${N_user}. The rolling resistance (${F_resist.toFixed(3)} N) exceeds the available drive force (${F_drive.toFixed(3)} N). Increase gear ratio or motor count.`;
+  } else if (meets_time) {
+    verdict_class = 'good';
+    verdict_text = `✓ At N = ${N_user}, the vehicle reaches a steady-state speed of <strong>${(v_ss*100).toFixed(1)} cm/s</strong>, traversing ${L_m} m in <strong>${t_traverse.toFixed(1)} s</strong> — within the ${t_target_s} s budget. This gear ratio is viable.`;
+  } else {
+    verdict_class = 'warn';
+    verdict_text = `△ The vehicle can move but is too slow: steady-state traversal takes <strong>${t_traverse.toFixed(1)} s</strong>, exceeding the ${t_target_s} s target. Consider reducing gear ratio toward N ≈ ${N_opt.toFixed(2)} for higher speed.`;
+  }
+
+  // ── Render ──
+  const fmtN = v => isNaN(v) || !isFinite(v) ? '—' : v.toFixed(3);
+  const fmt1 = v => isNaN(v) || !isFinite(v) ? '—' : v.toFixed(1);
+  const fmt2 = v => isNaN(v) || !isFinite(v) ? '—' : v.toFixed(2);
+
+  const cardClass = c => c.ok ? 'ok' : c.warn ? 'warn' : c.bad ? 'bad' : '';
+
+  const tm_pct = Math.min(100, (torque_margin - 1) / 4 * 100); // 1x→0%, 5x→100%
+  const tm_color = torque_margin < 1 ? 'var(--red)' : torque_margin < 1.5 ? 'var(--yellow)' : 'var(--green)';
+
+  document.getElementById('main-out').innerHTML = `
+
+  <div class="objective">
+    <strong>Objective:</strong> Analyse the robot drive system to determine whether a chosen gear ratio N delivers sufficient vehicle speed to traverse the Factory Mayhem track within the allotted run time, while confirming available drive force exceeds rolling resistance — directly informing gear selection before fabrication.
+  </div>
+
+  <!-- Result cards -->
+  <div class="cards">
+    <div class="card ${meets_time ? 'ok' : 'bad'}">
+      <div class="card-label">Steady-state speed</div>
+      <div class="card-val">${fmt1(v_ss * 100)}</div>
+      <div class="card-unit">cm/s  (${fmtN(v_ss)} m/s)</div>
+    </div>
+    <div class="card ${meets_time ? 'ok' : 'warn'}">
+      <div class="card-label">Traversal time</div>
+      <div class="card-val">${fmt1(t_traverse)}</div>
+      <div class="card-unit">seconds (budget: ${t_target_s} s)</div>
+    </div>
+    <div class="card ${torque_margin >= 1.5 ? 'ok' : torque_margin >= 1 ? 'warn' : 'bad'}">
+      <div class="card-label">Torque margin</div>
+      <div class="card-val">${fmt2(torque_margin)}×</div>
+      <div class="card-unit">τ_wheel / τ_resist</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Drive force</div>
+      <div class="card-val">${fmtN(F_drive)}</div>
+      <div class="card-unit">N available</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Resist force</div>
+      <div class="card-val">${fmtN(F_resist)}</div>
+      <div class="card-unit">N (rolling)</div>
+    </div>
+    <div class="card">
+      <div class="card-label">No-load top speed</div>
+      <div class="card-val">${fmt1(v_noload * 100)}</div>
+      <div class="card-unit">cm/s (unloaded)</div>
+    </div>
+  </div>
+
+  <!-- Verdict -->
+  <div class="verdict-box ${verdict_class}">${verdict_text}
+    ${N_min !== null ? `<br><br>Gear ratios yielding sufficient torque at the required speed: <strong>${N_min.toFixed(2)} ≤ N ≤ ${N_max_torque.toFixed(2)}</strong>. Max-power (peak efficiency) ratio: <strong>N ≈ ${N_opt.toFixed(2)}</strong>.` : '<br><br>No gear ratio achieves motion at required speed with current motor/vehicle parameters — check motor or mass values.'}
+  </div>
+
+  <!-- Chart -->
+  <div class="chart-wrap">
+    <h2>Parametric Sweep — Steady-State Speed vs Gear Ratio</h2>
+    <canvas id="myChart" height="220"></canvas>
+  </div>
+
+  <!-- Torque margin bar -->
+  <div class="derivation">
+    <h2>Torque Margin at N = ${N_user}</h2>
+    <div style="margin-bottom:0.5rem; font-size:0.8rem; color:var(--muted);">
+      Ratio of available wheel torque to minimum torque required to overcome rolling resistance.
+      A margin &gt; 1.5× is recommended for acceleration headroom.
+    </div>
+    <div class="bar-wrap">
+      <div class="bar-fill" style="width:${Math.max(0,Math.min(100, (torque_margin/5)*100))}%; background:${tm_color};"></div>
+    </div>
+    <div class="bar-label"><span>0×</span><span style="color:${tm_color}">${fmt2(torque_margin)}× (current)</span><span>5×</span></div>
+  </div>
+
+  <!-- Derivation -->
+  <div class="derivation">
+    <h2>Theoretical Basis &amp; Derivation</h2>
+
+    <div class="step"><strong>Step 1 — Required speed from mission constraint</strong><br>
+    To traverse the track length L within the allotted time t, the minimum average vehicle speed is:
+    </div>
+    <div class="eq-block">
+      v_req = L / t = ${L_m} m / ${t_target_s} s = <strong>${fmtN(v_req)} m/s</strong>
+      <div class="comment">// minimum average speed to complete traversal on time</div>
+    </div>
+
+    <div class="step"><strong>Step 2 — Kinematic coupling: wheel speed from linear speed</strong><br>
+    For a wheel of radius r rolling without slip:
+    </div>
+    <div class="eq-block">
+      ω_wheel = v / r = ${fmtN(v_req)} / ${r_m.toFixed(4)} = <strong>${fmtN(omega_wheel_req)} rad/s</strong>
+      <div class="comment">// rigid body rolling constraint: v = ω·r → ω = v/r</div>
+    </div>
+
+    <div class="step"><strong>Step 3 — Gear ratio maps motor speed to wheel speed</strong><br>
+    For a gear ratio N (motor:wheel), the motor must spin N times faster than the wheel:
+    </div>
+    <div class="eq-block">
+      ω_motor = N · ω_wheel = ${N_user} × ${fmtN(omega_wheel_req)} = <strong>${fmtN(omega_motor_atN)} rad/s</strong>
+      <div class="comment">// gear ratio definition; by energy conservation τ_wheel = N·τ_motor</div>
+    </div>
+
+    <div class="step"><strong>Step 4 — Linear DC motor torque-speed model</strong><br>
+    A DC motor's torque decreases linearly with speed (from stall torque τ₀ at ω=0, to zero torque at no-load speed ω₀):
+    </div>
+    <div class="eq-block">
+      τ_motor(ω) = τ_stall · (1 − ω / ω₀)
+      <br>τ_motor = ${tau_stall_Nm.toFixed(4)} · (1 − ${fmtN(omega_motor_atN)} / ${fmtN(omega0_rads)}) = <strong>${fmtN(tau_operating_Nm)} N·m</strong>
+      <div class="comment">// linear model; valid for permanent-magnet DC motors (CaDA/Mould King type)</div>
+    </div>
+
+    <div class="step"><strong>Step 5 — Torque and force at drive wheel</strong><br>
+    After gear reduction (×N), combined across n motors:
+    </div>
+    <div class="eq-block">
+      τ_wheel = n · τ_motor · N = ${n_motors} × ${fmtN(tau_operating_Nm)} × ${N_user} = <strong>${fmtN(tau_wheel_Nm)} N·m</strong>
+      <br>F_drive  = τ_wheel / r = ${fmtN(tau_wheel_Nm)} / ${r_m.toFixed(4)} = <strong>${fmtN(F_drive)} N</strong>
+      <div class="comment">// torque–force relationship at wheel contact patch</div>
+    </div>
+
+    <div class="step"><strong>Step 6 — Rolling resistance (kinetic model)</strong></div>
+    <div class="eq-block">
+      F_resist = μ · m · g = ${mu} × ${mass_kg.toFixed(4)} × 9.81 = <strong>${fmtN(F_resist)} N</strong>
+      <div class="comment">// Coulomb rolling resistance; μ assumed constant (hard flat surface)</div>
+    </div>
+
+    <div class="step"><strong>Step 7 — Steady-state vehicle speed under load</strong><br>
+    At steady state F_drive = F_resist. Solving the torque-speed model for the motor speed at this equilibrium:
+    </div>
+    <div class="eq-block">
+      n · τ_stall · (1 − ω_m / ω₀) · N = F_resist · r
+      <br>ω_m_ss = ω₀ · [1 − F_resist · r / (n · τ_stall · N)]
+      <br>ω_m_ss = ${fmtN(omega0_rads)} · [1 − ${fmtN(F_resist * r_m)} / (${n_motors}·${tau_stall_Nm.toFixed(4)}·${N_user})] = <strong>${fmtN(omega_motor_ss_clamped)} rad/s</strong>
+      <br>v_ss = (ω_m_ss / N) · r = <strong>${fmtN(v_ss)} m/s = ${fmt1(v_ss*100)} cm/s</strong>
+      <div class="comment">// loaded operating point; actual speed will be slightly lower due to drivetrain losses</div>
+    </div>
+  </div>
+
+  <!-- Assumptions -->
+  <div class="derivation">
+    <h2>Known Values, Assumed Values &amp; Limitations</h2>
+    <table class="assump-table">
+      <tr><th>Symbol</th><th>Value</th><th>Source / Note</th></tr>
+      <tr><td>ω₀</td><td>${omega0_rpm} RPM</td><td>Motor datasheet (user-entered) — CaDA/Mould King spec sheet</td></tr>
+      <tr><td>τ_stall</td><td>${tau_stall_Nmm} N·mm</td><td>Motor datasheet (user-entered)</td></tr>
+      <tr><td>r</td><td>${r_mm} mm</td><td>Measured from LEGO-compatible wheel geometry</td></tr>
+      <tr><td>m</td><td>${mass_g} g</td><td><em>Assumed</em> — estimated from brick count; must be verified on final build</td></tr>
+      <tr><td>μ</td><td>${mu}</td><td><em>Assumed</em> — typical for hard plastic wheel on flat surface (0.03–0.10)</td></tr>
+      <tr><td>L</td><td>${L_m} m</td><td><em>Assumed</em> — track diagram is not to scale; must be physically measured</td></tr>
+      <tr><td>g</td><td>9.81 m/s²</td><td>Standard gravity, flat surface (no incline modelled)</td></tr>
+      <tr><td>n_motors</td><td>${n_motors}</td><td>Selected by team</td></tr>
+      <tr><td>N</td><td>${N_user}</td><td>Design variable — output of this analysis</td></tr>
+    </table>
+    <div style="margin-top:1rem; font-size:0.78rem; color:var(--muted); line-height:1.7;">
+      <strong style="color:var(--text)">Limitations:</strong> Model uses a linear torque-speed curve (valid for brushed DC motors at steady-state). 
+      Inertial effects during acceleration are neglected. Drivetrain friction losses (gear mesh, axle bearings) are not modelled — 
+      add a 10–20% efficiency factor (η ≈ 0.80–0.90) for refined analysis. No incline or steering resistance included.
+      Steady-state approximation is conservative — the vehicle will briefly exceed v_ss during initial roll.
+    </div>
+  </div>
+
+  `;
+
+  // ── Draw Chart ──
+  const ctx = document.getElementById('myChart').getContext('2d');
+  // Chart.js via CDN
+  if (!window.Chart) {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js';
+    s.onload = () => drawChart(ctx, ratios, speeds, torque_margins_chart, N_user, v_req * 100);
+    document.head.appendChild(s);
+  } else {
+    drawChart(ctx, ratios, speeds, torque_margins_chart, N_user, v_req * 100);
+  }
+}
+
+function drawChart(ctx, ratios, speeds, margins, N_user, v_req_cms) {
+  if (window._myChart) window._myChart.destroy();
+  window._myChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: ratios,
+      datasets: [
+        {
+          label: 'Steady-state speed (cm/s)',
+          data: speeds,
+          borderColor: '#f5a623',
+          backgroundColor: 'rgba(245,166,35,0.08)',
+          borderWidth: 2,
+          pointRadius: 0,
+          tension: 0.4,
+          fill: true,
+          yAxisID: 'y',
+        },
+        {
+          label: 'Torque margin (×)',
+          data: margins,
+          borderColor: '#4fc3f7',
+          backgroundColor: 'transparent',
+          borderWidth: 1.5,
+          pointRadius: 0,
+          tension: 0.4,
+          borderDash: [4, 3],
+          yAxisID: 'y2',
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: {
+          labels: { color: '#7a819a', font: { family: 'IBM Plex Mono', size: 11 } }
+        },
+        tooltip: {
+          backgroundColor: '#161920',
+          borderColor: '#2a2f42',
+          borderWidth: 1,
+          titleColor: '#e8ecf5',
+          bodyColor: '#7a819a',
+          titleFont: { family: 'IBM Plex Mono' },
+          bodyFont: { family: 'IBM Plex Mono' },
+        },
+        annotation: undefined
+      },
+      scales: {
+        x: {
+          ticks: { color: '#7a819a', font: { family: 'IBM Plex Mono', size: 10 }, maxTicksLimit: 12 },
+          grid: { color: 'rgba(42,47,66,0.6)' },
+          title: { display: true, text: 'Gear Ratio N (motor:wheel)', color: '#7a819a', font: { family: 'IBM Plex Mono', size: 11 } }
+        },
+        y: {
+          ticks: { color: '#f5a623', font: { family: 'IBM Plex Mono', size: 10 } },
+          grid: { color: 'rgba(42,47,66,0.6)' },
+          title: { display: true, text: 'Speed (cm/s)', color: '#f5a623', font: { family: 'IBM Plex Mono', size: 11 } }
+        },
+        y2: {
+          position: 'right',
+          ticks: { color: '#4fc3f7', font: { family: 'IBM Plex Mono', size: 10 } },
+          grid: { display: false },
+          title: { display: true, text: 'Torque margin (×)', color: '#4fc3f7', font: { family: 'IBM Plex Mono', size: 11 } },
+          min: 0, max: 10
+        }
+      }
+    }
+  });
+}
+</script>
+</body>
+</html>
